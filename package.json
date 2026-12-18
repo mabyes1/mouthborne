@@ -1,0 +1,20 @@
+{
+  "name": "mouthborne",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "嘴砲戰神 Mouthborne — Real-time voice-commanded 2D action game powered by Gemini Decision (gemini-decision-1)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^3.11.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vite": "^6.2.0"
+  }
+}

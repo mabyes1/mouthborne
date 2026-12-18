@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOUTHBORNE 嘴砲戰神 — 真正的高手，動口不動手。</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Arcade Marquee Header -->
+      <header class="arcade-header">
+        <div class="brand-block">
+          <div class="title-row">
+            <h1 class="game-title">MOUTHBORNE <span class="cn-title">嘴砲戰神</span></h1>
+            <span class="model-chip">gemini-decision-1 · 0 Output Tokens</span>
+          </div>
+          <p class="tagline">真正的高手，動口不動手。 — 純語音指揮 2D 即時戰鬥 × AI 自主接管展示</p>
+        </div>
+
+        <div class="header-controls">
+          <button id="btn-apikey-modal" class="ctrl-btn" type="button" title="設定 Gemini API Key">
+            🔑 <span id="apikey-status-text">API Key</span>
+          </button>
+          <button id="btn-sfx-toggle" class="ctrl-btn" type="button" title="切換音效">
+            🔊 音效: 開
+          </button>
+          <button id="btn-restart" class="ctrl-btn primary-ctrl" type="button">
+            🔄 重新開戰
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Stage: Left 2D Arena + Right Technical Telemetry Panel -->
+      <main class="stage-grid">
+        <section class="arena-section">
+          <div class="canvas-frame">
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Start / Setup Overlay -->
+            <div id="start-overlay" class="arena-overlay">
+              <div class="overlay-card">
+                <div class="overlay-badge">GEMINI DECISIONS API LIVE DEMO</div>
+                <h2>MOUTHBORNE 嘴砲戰神</h2>
+                <p class="overlay-sub">無須鍵盤滑鼠操作角色 — 直接將麥克風短音訊送入判別式模型分類動作！</p>
+
+                <div class="cmd-grid">
+                  <div class="cmd-card"><span class="voice-word">「打」</span><span class="act-name">ATTACK</span><small>近戰高傷劈砍</small></div>
+                  <div class="cmd-card"><span class="voice-word">「射」</span><span class="act-name">SHOOT</span><small>遠距離電漿彈</small></div>
+                  <div class="cmd-card"><span class="voice-word">「閃」</span><span class="act-name">DODGE</span><small>無敵相位閃避</small></div>
+                  <div class="cmd-card"><span class="voice-word">「跳」</span><span class="act-name">JUMP</span><small>躍過地面震波</small></div>
+                  <div class="cmd-card shit-card"><span class="voice-word">「SHIT」</span><span class="act-name">AUTO</span><small>AI 自主接管戰鬥</small></div>
+                </div>
+
+                <div class="key-setup-box">
+                  <label for="api-key-input">Google AI Studio API Key（僅存於本機瀏覽器，或由 <code>.env</code> 自動載入）</label>
+                  <div class="key-input-row">
+                    <input
+                      id="api-key-input"
+                      type="password"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="貼上 AIza... 開頭的 Gemini API Key"
+                    />
+                    <button id="btn-clear-key" class="mini-btn" type="button">清除</button>
+                  </div>
+                  <div id="start-error-msg" class="error-inline hidden"></div>
+                </div>
+
+                <button id="btn-start-game" class="launch-btn" type="button">
+                  🎙 授權麥克風並開始戰鬥 START
+                </button>
+              </div>
+            </div>
+
+            <!-- End-of-Match Quick Restart Bar -->
+            <div id="end-overlay" class="end-action-bar hidden">
+              <button id="btn-play-again" class="launch-btn" type="button">
+                🔄 再戰一場 PLAY AGAIN
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Technical Showcase Telemetry Panel -->
+        <aside class="telemetry-panel" aria-label="Gemini Decision 技術展示面板">
+          <div class="panel-header">
+            <span class="panel-title">⚡ GEMINI DECISION TELEMETRY</span>
+            <span id="fps-badge" class="fps-badge">60 FPS</span>
+          </div>
+
+          <!-- Mode + Mic Status Row -->
+          <div class="metric-row two-col">
+            <div class="metric-box">
+              <div class="metric-label">當前模式 MODE</div>
+              <div id="tel-mode" class="mode-pill voice">VOICE</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">麥克風狀態 MIC</div>
+              <div id="tel-mic-status" class="mic-pill idle">未啟動</div>
+            </div>
+          </div>
+
+          <!-- Live Mic Device Selector & Volume / VAD Threshold -->
+          <div class="metric-box compact">
+            <div class="device-row">
+              <select id="mic-device-select" class="mic-select" title="切換麥克風輸入裝置">
+                <option value="">🎙 預設麥克風（授權後顯示清單）</option>
+              </select>
+              <button id="btn-test-mic" class="mini-test-btn" type="button" title="立即強制錄製 0.65 秒送往模型測試">
+                測試送出
+              </button>
+            </div>
+            <div class="vad-header">
+              <span id="tel-audio-diag" class="mono-dim">等待啟動音訊串流...</span>
+              <span id="tel-vad-val" class="mono-dim">THR 0.014</span>
+            </div>
+            <div class="meter-track">
+              <div id="tel-mic-fill" class="meter-fill"></div>
+              <div id="tel-vad-marker" class="meter-marker"></div>
+            </div>
+            <div class="vad-slider-row">
+              <span>VAD 觸發閾值</span>
+              <input
+                id="vad-slider"
+                type="range"
+                min="0.004"
+                max="0.080"
+                step="0.002"
+                value="0.014"
+              />
+            </div>
+          </div>
+
+          <!-- Latest Selected Action -->
+          <div class="metric-box highlight-box">
+            <div class="decision-top">
+              <span class="metric-label">最近一次選定動作 LAST DECISION</span>
+              <span id="tel-decision-meta" class="mono-dim">尚無呼叫</span>
+            </div>
+            <div class="decision-main">
+              <span id="tel-last-action" class="big-action">—</span>
+              <div class="decision-sub">
+                <span id="tel-confidence">Confidence: —</span>
+                <span id="tel-exec-status" class="status-tag">等待語音輸入</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Candidate Probabilities -->
+          <div class="metric-box">
+            <div class="vad-header">
+              <span class="metric-label">候選動作機率 CANDIDATE PROBABILITIES</span>
+              <span id="tel-prob-source" class="mono-dim">真實 API 回傳</span>
+            </div>
+            <div id="prob-bars" class="prob-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Latency & Call Counters -->
+          <div class="metric-row two-col">
+            <div class="metric-box">
+              <div class="metric-label">API 決策延遲</div>
+              <div id="tel-api-lat" class="lat-value">— ms</div>
+              <div id="tel-api-avg" class="lat-sub">平均: — ms</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">語音→執行 端到端延遲</div>
+              <div id="tel-e2e-lat" class="lat-value cyan">— ms</div>
+              <div id="tel-e2e-sub" class="lat-sub">平均: — ms</div>
+            </div>
+          </div>
+
+          <div class="metric-row two-col">
+            <div class="metric-box">
+              <div class="metric-label">累積 API 呼叫次數</div>
+              <div id="tel-call-total" class="lat-value">0</div>
+              <div id="tel-call-sub" class="lat-sub">Voice: 0 · Auto: 0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">模型輸出 / 預警前搖</div>
+              <div id="tel-tokens" class="lat-value green">0 tok</div>
+              <div id="tel-windup" class="lat-sub">Boss 前搖: 1260 ms</div>
+            </div>
+          </div>
+
+          <!-- API Error Alert (only shown if API fails) -->
+          <div id="tel-api-error" class="api-error-banner hidden"></div>
+
+          <!-- Rolling Real-Time Decision Feed -->
+          <div class="metric-box log-box">
+            <div class="vad-header">
+              <span class="metric-label">即時決策紀錄 LIVE API LOG</span>
+              <span id="tel-stale-count" class="mono-dim">過期丟棄: 0</span>
+            </div>
+            <ul id="tel-log-list" class="log-list">
+              <li class="log-empty">授權麥克風後喊出「打、射、閃、跳、SHIT」即刻顯示真實決策紀錄</li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
